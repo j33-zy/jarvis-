@@ -1,397 +1,232 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>JARVIS — Gesture Edition</title>
-<link rel="manifest" href='data:application/manifest+json,{"name":"JARVIS Gestures","short_name":"JARVIS","start_url":".","display":"standalone","background_color":"%230D1117","theme_color":"%2300BCD4"}'>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>JARVIS - SWAY GESTURE 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <style>
-  :root{
-    --bg:#0D1117; --surface:#161B22; --line:#21262D; --text:#E6EDF3; --muted:#8B949E;
-    --primary:#00BCD4; --accent:#FF9800; --me:#00838F; --them:#21262D;
-  }
-  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; user-select:none;}
-  body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; height:100dvh; display:flex; flex-direction:column; overflow:hidden;}
-  header{padding:12px 16px; background:var(--surface); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px;}
-  header .logo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#00BCD4,#006064); display:grid;place-items:center; font-weight:800; font-size:18px;}
-  header h1{font-size:18px; letter-spacing:1px;} header .sub{color:var(--muted); font-size:11px; display:block;}
-  header .cam-btn{margin-left:auto; padding:8px 12px; border-radius:20px; border:1px solid var(--line); background:var(--surface); color:var(--text); font-size:13px; cursor:pointer;}
-  header .cam-btn.on{border-color:var(--primary); color:var(--primary);}
-  nav{display:flex; background:var(--surface); border-top:1px solid var(--line);}
-  nav button{flex:1; padding:11px 0; background:none; border:none; color:var(--muted); font-size:12px; font-weight:600; cursor:pointer;}
-  nav button.active{color:var(--primary);}
-  main{flex:1; overflow-y:auto; padding:12px; position:relative;}
-  main.hidden{display:none;}
-  .empty{color:var(--muted); text-align:center; margin-top:28px; line-height:1.7; font-size:14px;}
-  .card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:10px;}
-  .row{display:flex; justify-content:space-between; align-items:center;}
-  .name{font-weight:600; font-size:16px;}
-  .sub{color:var(--muted); font-size:12px;}
-
-.holo{position:absolute; z-index:20; min-width:150px; max-width:240px; background:rgba(0,188,212,0.08); border:1px solid rgba(0,188,212,0.5); border-radius:16px; padding:14px; backdrop-filter:blur(2px); box-shadow:0 0 18px rgba(0,188,212,0.25); pointer-events:none;}
-  .holo .title{color:var(--primary); font-weight:700; font-size:13px; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;}
-  .holo .big{font-size:26px; font-weight:800;}
-  .holo .tag{color:var(--muted); font-size:12px; margin-top:4px;}
-  .holo.grabbed{box-shadow:0 0 30px rgba(0,188,212,0.6); border-color:var(--primary);}
-
-/* Suit Vault (Spiderman suit selection) */
-  #vault{position:absolute; inset:0; z-index:40; background:rgba(13,17,23,0.94); backdrop-filter:blur(5px); padding:12px; overflow:hidden;}
-  #vault .vault-head{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
-  #vault .vault-title{font-size:16px; font-weight:800; letter-spacing:1px;}
-  #vault .vault-sub{color:var(--muted); font-size:11px; line-height:1.4; margin-top:2px;}
-  #vault .close-btn{margin-left:auto; background:var(--surface); border:1px solid var(--line); color:var(--text); width:36px; height:36px; border-radius:50%; font-size:15px; cursor:pointer; flex:none;}
-  #vault .equip-ring{position:absolute; left:50%; bottom:96px; transform:translateX(-50%); width:140px; height:140px; border-radius:50%; border:2px dashed rgba(0,188,212,0.6); display:grid; place-items:center; text-align:center; font-size:10px; color:var(--muted); background:rgba(0,188,212,0.06); pointer-events:none; transition:.25s; z-index:2; line-height:1.4;}
-  #vault .equip-ring.hot{border-color:var(--accent); background:rgba(255,152,0,0.14); box-shadow:0 0 26px rgba(255,152,0,0.4); color:var(--accent);}
-  .suit{position:absolute; width:108px; height:130px; border-radius:16px; border:1px solid var(--line); background:var(--surface); display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:10px 6px 8px; cursor:grab; box-shadow:0 4px 14px rgba(0,0,0,.4); transition:transform .12s, box-shadow .12s; user-select:none; z-index:1;}
-  .suit .s-top{width:100%; height:46px; border-radius:10px; display:grid; place-items:center; font-size:26px;}
-  .suit .s-name{font-size:11px; font-weight:700; text-align:center; line-height:1.2;}
-  .suit.equipped{border-color:var(--primary); box-shadow:0 0 18px rgba(0,188,212,0.45);}
-  .suit.equipped::after{content:"✓ EQUIPPED"; position:absolute; top:-8px; right:-8px; background:var(--primary); color:#001c22; font-size:8px; font-weight:800; padding:3px 6px; border-radius:10px;}
-  .suit.grabbed{transform:scale(1.08); z-index:70; box-shadow:0 0 30px rgba(0,188,212,0.55); border-color:var(--primary);}
-
-#cursor{position:absolute; width:34px; height:34px; border:2px solid var(--primary); border-radius:50%; pointer-events:none; z-index:50; transform:translate(-50%,-50%); box-shadow:0 0 14px rgba(0,188,212,0.8); transition:box-shadow .15s;}
-  #cursor.pinch{border-color:var(--accent); box-shadow:0 0 22px rgba(255,152,0,0.9); width:24px; height:24px;}
-  #cursor.hiddenc{display:none;}
-
-#camWrap{position:absolute; top:10px; right:10px; width:96px; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#000; z-index:60; box-shadow:0 4px 14px rgba(0,0,0,.5);}
-  #camWrap video{width:100%; transform:scaleX(-1); display:block;}
-
-.gest-hint{position:absolute; left:50%; bottom:12px; transform:translateX(-50%); background:rgba(0,0,0,0.6); color:var(--text); font-size:12px; padding:6px 12px; border-radius:20px; z-index:55; border:1px solid var(--line); white-space:nowrap;}
-
-label{display:flex; justify-content:space-between; align-items:center; padding:6px 0; font-size:14px;}
-  .switch{position:relative; width:52px; height:30px; flex:none;}
-  .switch input{opacity:0; width:0; height:0;}
-  .slider{position:absolute; inset:0; background:var(--line); border-radius:30px; transition:.3s; cursor:pointer;}
-  .slider:before{content:""; position:absolute; width:24px;height:24px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.3s;}
-  input:checked + .slider{background:var(--primary);}
-  input:checked + .slider:before{transform:translateX(22px);}
-  .setting-note{color:var(--muted); font-size:12px; line-height:1.5;}
-  h3{font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin:14px 0 4px;}
-  input[type=text]{width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:15px; margin-top:8px; outline:none;}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#000;color:#00e5ff;font-family:monospace;overflow:hidden;height:100vh}
+  #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:.25}
+  #gl{position:fixed;inset:0;touch-action:none}
+  #handDot{position:fixed;width:30px;height:30px;border:2px solid #00ff88;border-radius:50%;z-index:40;pointer-events:none;display:none;box-shadow:0 0 15px #00ff88}
+  #handDot.pinch{background:#00ff88}
+  #swipeMsg{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:35;background:rgba(0,255,136,.9);color:#000;padding:10px 18px;border-radius:20px;font-weight:bold;display:none;font-size:14px}
+  .hud{position:fixed;z-index:10;padding:12px;pointer-events:none;font-size:12px}
+  .top-left{top:0;left:0}.top-right{top:0;right:0;text-align:right}
+  .bottom{bottom:0;left:0;right:0;z-index:20;background:rgba(0,0,0,.85);padding:10px;max-height:36vh;overflow-y:auto}
+  .section{font-size:11px;margin:8px 0 4px;letter-spacing:1px;opacity:.8}
+  .grid{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid #00e5ff;padding:8px 10px;border-radius:20px;font-size:11px;background:rgba(0,229,255,.08);color:#fff}
+  .chip.active{background:#00e5ff;color:#000;font-weight:bold}
+  .webchip{border-color:#ffcc00;color:#ffcc00}.webchip.active{background:#ffcc00;color:#000}
+  button{background:rgba(0,229,255,.15);border:1px solid #00e5ff;color:#00e5ff;padding:9px 12px;border-radius:20px}
+  button.active{background:#00e5ff;color:#000}
+  input[type=range]{width:100px;accent-color:#00e5ff}
+  #info{position:fixed;left:50%;top:13%;transform:translateX(-50%);z-index:30;background:rgba(0,20,30,.95);border:1px solid #00e5ff;padding:12px;border-radius:12px;width:250px;display:none;text-align:center}
+  .scan{position:fixed;left:0;right:0;height:2px;background:#00e5ff;box-shadow:0 0 20px #00e5ff;animation:scan 3s infinite;z-index:5}
+  @keyframes scan{0%{top:0}50%{top:100%}100%{top:0}}
 </style>
 </head>
 <body>
+<video id="cam" autoplay playsinline muted></video>
+<div class="scan"></div><div id="gl"></div><div id="handDot"></div><div id="swipeMsg"></div>
 
-<header>
-  <div class="logo">J</div>
-  <div><h1>JARVIS</h1><span class="sub">Gesture Edition</span></div>
-  <button class="cam-btn" id="camBtn">📷 Start camera</button>
-</header>
+<div class="hud top-left"><div>J.A.R.V.I.S // SWAY CONTROL</div><div id="suitName">SUIT: CLASSIC - HOLO CYAN</div><div id="webName">WEB: STANDARD</div><div id="handStatus">HAND: OFF</div><div id="swayStatus">SWAY: -</div></div>
+<div class="hud top-right"><div id="status">CAMERA: OFFLINE</div><div>Sway → = Spin →</div><div>Sway ← = Spin ←</div><div>Fast swipe = Next suit</div></div>
 
-<main id="stage">
-  <main class="tab" id="chat" style="height:100%">
-    <div class="empty">🤚 <b>Move your hand in front of the camera</b><br><br>🫰 <b>Pinch</b> (thumb + index together) to grab & drag<br>👋 <b>Open palm</b> to release<br>↔️ <b>Swipe left/right</b> to switch tabs<br>✊ <b>Fist</b> to pause the cursor<br><br><span style="color:var(--muted)">The grid of floating panels follows your hand.<br>You can also drag the panels anywhere on screen.</span></div>
-  </main>
-  <main class="tab hidden" id="devices"></main>
-  <main class="tab hidden" id="reminders"></main>
-  <main class="tab hidden" id="settings"></main>
+<div id="info"><b id="infoTitle"></b><p id="infoText"></p><button onclick="document.getElementById('info').style.display='none'" style="margin-top:8px">CLOSE</button></div>
 
-<div class="holo" data-holo style="left:60%; top:22%">
-    <div class="title">System</div>
-    <div class="big">100%</div>
-    <div class="tag">All systems nominal</div>
+<div class="bottom">
+  <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+    <button id="gestBtn" onclick="toggleGesture()">GESTURE: OFF</button>
+    <button onclick="explodeAll()">EXPLODE 💥</button>
+    <input id="explode" type="range" min="0" max="100" value="0">
+    <button onclick="autoRotate=!autoRotate">AUTO-SPIN</button>
+    <button onclick="shootWeb()" style="border-color:#ffcc00;color:#ffcc00">SHOOT 🕸️</button>
+    <button onclick="toggleCam()">CAMERA</button>
   </div>
-  <div class="holo" data-holo style="left:12%; top:58%">
-    <div class="title">Time</div>
-    <div class="big" id="holoTime">--:--</div>
-    <div class="tag" id="holoDate">—</div>
-  </div>
-  <div class="holo" data-holo style="left:62%; top:64%">
-    <div class="title">Devices</div>
-    <div class="big" id="holoDevOn">0</div>
-    <div class="tag">on / 4 total</div>
-  </div>
-  <div class="holo" data-holo data-vault-launch style="left:38%; top:40%">
-    <div class="title">Suit Vault</div>
-    <div class="big">🕷️</div>
-    <div class="tag">Pinch &amp; release to open</div>
-  </div>
+  <div class="section">— 12 SUITS — SWIPE TO CHANGE —</div><div class="grid" id="suitGrid"></div>
+  <div class="section">— 8 WEB-SHOOTERS —</div><div class="grid" id="webGrid"></div>
+</div>
 
-<div id="vault" class="hidden">
-    <div class="vault-head">
-      <div>
-        <div class="vault-title">🕷️ Suit Vault</div>
-        <div class="vault-sub">Pinch a suit to pick it up — drop it on the ring to equip.</div>
-      </div>
-      <button class="close-btn" id="vaultClose">✕</button>
-    </div>
-    <div id="suitLayer"></div>
-    <div class="equip-ring" id="equipRing">👌<br>EQUIP<br>RING</div>
-  </div>
-
-<div id="camWrap" style="display:none"><video id="video" playsinline muted></video></div>
-  <div id="cursor" class="hiddenc"></div>
-  <div class="gest-hint" id="hint">🫰 pinch = grab · 👋 release · ↔️ swipe = navigate</div>
-</main>
-
-<nav>
-  <button data-tab="chat" class="active">🤚 Gestures</button>
-  <button data-tab="devices">🏠 Devices</button>
-  <button data-tab="reminders">⏰ Reminders</button>
-  <button id="suitNavBtn">🕷️ Suits</button>
-  <button data-tab="settings">⚙️ Settings</button>
-</nav>
-
-<script type="module">
-import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-
-const store = {
-  get(k,d){ try{ const v=localStorage.getItem("jv_"+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
-  set(k,v){ localStorage.setItem("jv_"+k, JSON.stringify(v)); }
-};
-let devices = store.get("devices", {lights:false,ac:false,fan:false,tv:false});
-let reminders = store.get("reminders", []);
-let llm = store.get("llm", {on:false,key:"",url:"https://api.openai.com/v1",model:"gpt-4o-mini"});
-
-const $ = id => document.getElementById(id);
-const stage = $("stage"), cursorEl = $("cursor"), hintEl = $("hint");
-const video = $("video"), camWrap = $("camWrap"), camBtn = $("camBtn");
-
-function setTab(name){
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
-  document.querySelectorAll("main.tab").forEach(m=>m.classList.toggle("hidden", m.id!==name));
-  hintEl.style.display = (name==="chat") ? "block" : "none";
-  if($("vault")) $("vault").classList.add("hidden");
+<script>
+// ---------- CAMERA ----------
+let camOn=false,stream=null,gestureOn=false,hands=null;
+async function toggleCam(){
+  const v=document.getElementById('cam');
+  if(!camOn){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});v.srcObject=stream;camOn=true;document.getElementById('status').innerText='CAMERA: ONLINE';startHands();}catch(e){alert('Allow camera');}}
+  else{stream.getTracks().forEach(t=>t.stop());v.srcObject=null;camOn=false;document.getElementById('status').innerText='CAMERA: OFFLINE';}
 }
-document.querySelectorAll("nav button").forEach(b=> b.onclick=()=>setTab(b.dataset.tab));
-camBtn.onclick = ()=> camBtn.classList.contains("on") ? stopCam() : startCam();
-
-const holoEls = [...document.querySelectorAll("[data-holo]")];
-function updateHoloTime(){
-  const d=new Date(); let h=d.getHours(); const ap=h<12?"AM":"PM"; h=h%12||12;
-  $("holoTime").textContent = h+":"+String(d.getMinutes()).padStart(2,"0")+" "+ap;
-  $("holoDate").textContent = d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+toggleCam();
+function toggleGesture(){
+  gestureOn=!gestureOn;
+  document.getElementById('gestBtn').innerText=gestureOn?'GESTURE: ON':'GESTURE: OFF';
+  document.getElementById('gestBtn').classList.toggle('active',gestureOn);
+  document.getElementById('handStatus').innerText=gestureOn?'HAND: SHOW YOUR HAND':'HAND: OFF';
+  if(gestureOn && !camOn) toggleCam();
+  if(!gestureOn) document.getElementById('handDot').style.display='none';
 }
-function updateHoloDev(){ $("holoDevOn").textContent = Object.values(devices).filter(Boolean).length; }
+function startHands(){
+  if(hands) return;
+  hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+  hands.setOptions({maxNumHands:1,minDetectionConfidence:0.6,minTrackingConfidence:0.5});
+  hands.onResults(onHand);
+  new Camera(document.getElementById('cam'),{onFrame:async()=>{await hands.send({image:document.getElementById('cam')});},width:640,height:480}).start();
+}
 
-let landmarker=null, cameraStream=null, running=false;
-let lastTime=0;
-let gestureState = { pinch:false, grabbed:null, offX:0, offY:0, lastWristX:null, lastWristT:0, fistHold:0, lastCursorX:0, lastCursorY:0 };
+// ---------- 3D ----------
+const container=document.getElementById('gl');
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,100);
+camera.position.set(0,0.2,6);
+const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+renderer.setSize(innerWidth,innerHeight); container.appendChild(renderer.domElement);
+function holoMat(c,o=0.45){return new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false});}
+function wireMat(c){return new THREE.MeshBasicMaterial({color:c,wireframe:true,transparent:true,opacity:0.3});}
+const CYAN=0x00e5ff;
+let suitGroup=new THREE.Group(); scene.add(suitGroup); let parts={};
+function addPart(name,geo,mat,x,y,z,title,text){
+  let m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.userData={title,text,baseX:x,baseY:y,baseZ:z,name};
+  let w=new THREE.Mesh(geo,wireMat(CYAN)); w.position.copy(m.position); w.scale.setScalar(1.01);
+  suitGroup.add(m); suitGroup.add(w); m.userData.wire=w; parts[name]=m; return m;
+}
+addPart('mask',new THREE.SphereGeometry(0.55,24,24),holoMat(CYAN,0.5),0,2.15,0,'MASK','Optics + HUD');
+let eyeL=new THREE.Mesh(new THREE.SphereGeometry(0.14,12,12),holoMat(0xff2222,0.9)); eyeL.position.set(-0.22,2.2,0.45); suitGroup.add(eyeL);
+let eyeR=eyeL.clone(); eyeR.position.x=0.22; suitGroup.add(eyeR);
+addPart('chest',new THREE.BoxGeometry(1.5,1.1,0.7),holoMat(CYAN,0.4),0,1.0,0,'CHEST','Kevlar');
+let reactor=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.1,24),holoMat(0xff2222,0.95)); reactor.rotation.x=Math.PI/2; reactor.position.set(0,1.1,0.4); reactor.userData={title:'ARC REACTOR',text:'Power 98%',baseX:0,baseY:1.1,baseZ:0.4,name:'reactor'}; suitGroup.add(reactor); parts['reactor']=reactor;
+addPart('armL',new THREE.CylinderGeometry(0.18,0.15,1.4,12),holoMat(CYAN,0.45),-1.0,1.0,0,'LEFT ARM','Strength');
+addPart('armR',new THREE.CylinderGeometry(0.18,0.15,1.4,12),holoMat(CYAN,0.45),1.0,1.0,0,'RIGHT ARM','Strength');
+let webMat=holoMat(0xffffff,0.9);
+let webL=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.2,0.28),webMat); webL.position.set(-1.05,0.35,0.1); webL.userData={title:'LEFT WEB-SHOOTER',text:'576 combos',baseX:-1.05,baseY:0.35,baseZ:0.1,name:'webL'}; suitGroup.add(webL); parts['webL']=webL;
+let webR=webL.clone(); webR.position.x=1.05; webR.userData={...webL.userData,baseX:1.05,title:'RIGHT WEB-SHOOTER'}; suitGroup.add(webR); parts['webR']=webR;
+addPart('legs',new THREE.BoxGeometry(1.1,1.6,0.6),holoMat(CYAN,0.4),0,-0.7,0,'LEGS','Agility');
+addPart('boots',new THREE.BoxGeometry(1.2,0.3,0.9),holoMat(CYAN,0.6),0,-1.65,0.1,'BOOTS','Grip');
+let ring1=new THREE.Mesh(new THREE.TorusGeometry(1.9,0.015,8,64),holoMat(CYAN,0.6)); ring1.rotation.x=Math.PI/2; ring1.position.y=0.2; scene.add(ring1);
+let ring2=new THREE.Mesh(new THREE.TorusGeometry(1.6,0.01,8,64),holoMat(CYAN,0.35)); ring2.rotation.x=Math.PI/2; ring2.position.y=0.2; scene.add(ring2);
 
-function dist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
+// ---------- SUITS / WEBS ----------
+const SUITS=[
+ {n:'CLASSIC',accent:0xff2222,d:'Red & Blue'},{n:'SYMBIOTE',accent:0xffffff,d:'Black • +Strength'},
+ {n:'IRON SPIDER',accent:0xffcc00,d:'Gold • Waldoes'},{n:'MILES',accent:0xff2222,d:'Black & Red • Venom'},
+ {n:'2099',accent:0x00aaff,d:'Blue • Future'},{n:'SCARLET',accent:0xffcc00,d:'Red Hoodie'},
+ {n:'STEALTH',accent:0x00ff88,d:'Silent'},{n:'NOIR',accent:0xaaaaaa,d:'Black & Grey'},
+ {n:'PUNK',accent:0xff00ff,d:'Neon'},{n:'WHITE',accent:0xffffff,d:'White • Clean'},
+ {n:'ELECTRO',accent:0xffff00,d:'Electric'},{n:'CARNAGE',accent:0xff0000,d:'Red & Black'},
+];
+const WEBS=[
+ {n:'STANDARD',c:0xffffff,d:'Normal web'},{n:'IMPACT',c:0xffcc00,d:'Hard hit'},
+ {n:'TASER',c:0xffff00,d:'Electric'},{n:'GRENADE',c:0xff6600,d:'Explodes'},
+ {n:'RICOCHET',c:0x00ffff,d:'Bounces'},{n:'STUN',c:0xff00ff,d:'Freezes'},
+ {n:'TRIP',c:0x00ff88,d:'Trips'},{n:'FIRE',c:0xff2222,d:'Burning'},
+];
+let curSuit=0,curWeb=0,explodeVal=0,autoRotate=true,rotY=0,rotX=0,suitX=0,suitY=0;
+const suitGrid=document.getElementById('suitGrid'),webGrid=document.getElementById('webGrid');
+SUITS.forEach((s,i)=>{let b=document.createElement('div');b.className='chip'+(i==0?' active':'');b.innerText=s.n;b.onclick=()=>{curSuit=i;refreshSuitChips();applySuit();};suitGrid.appendChild(b);});
+WEBS.forEach((w,i)=>{let b=document.createElement('div');b.className='webchip chip'+(i==0?' active':'');b.innerText=w.n;b.onclick=()=>{curWeb=i;document.querySelectorAll('#webGrid .chip').forEach((c,j)=>c.classList.toggle('active',j==i));applyWeb();};webGrid.appendChild(b);});
+function refreshSuitChips(){document.querySelectorAll('#suitGrid .chip').forEach((c,j)=>c.classList.toggle('active',j==curSuit));}
+function applySuit(){let s=SUITS[curSuit];eyeL.material.color.setHex(s.accent);eyeR.material.color.setHex(s.accent);reactor.material.color.setHex(s.accent);document.getElementById('suitName').innerText='SUIT: '+s.n+' - HOLO CYAN';showInfo(s.n,s.d);}
+function applyWeb(){let w=WEBS[curWeb];webL.material.color.setHex(w.c);webR.material.color.setHex(w.c);document.getElementById('webName').innerText='WEB: '+w.n;showInfo('WEB: '+w.n,w.d);}
+function showInfo(t,txt){document.getElementById('infoTitle').innerText=t;document.getElementById('infoText').innerHTML=txt;document.getElementById('info').style.display='block';}
+function showSwipe(txt){let m=document.getElementById('swipeMsg');m.innerText=txt;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',900);}
 
-async function startCam(){
-  try{
-    cameraStream = await navigator.mediaDevices.getUserMedia({ video:{facingMode:"user", width:320, height:240}, audio:false });
-    video.srcObject = cameraStream;
-    await video.play();
-    camWrap.style.display="block";
-    camBtn.classList.add("on");
-    camBtn.textContent="📷 On";
-    if(!landmarker) await loadModel();
-    if(landmarker && !running){ running=true; requestAnimationFrame(detectLoop); }
-  }catch(e){
-    alert("Camera unavailable: "+e.message+"\n\nGesture control needs camera permission (HTTPS). You can still use it as a normal assistant.");
-    camBtn.textContent="📷 Start camera";
+// ---------- EXPLODE ----------
+function applyExplode(v){
+  explodeVal=v;let f=v/100;
+  parts.mask.position.set(0,2.15+f*1.4,0);
+  parts.chest.position.set(0,1.0+f*0.3,0);
+  parts.reactor.position.set(0,1.1+f*0.3,0.4+f*1.2);
+  parts.armL.position.set(-1.0-f*1.2,1.0,0);
+  parts.armR.position.set(1.0+f*1.2,1.0,0);
+  parts.webL.position.set(-1.05-f*1.8,0.35+f*0.4,0.1+f*0.8);
+  parts.webR.position.set(1.05+f*1.8,0.35+f*0.4,0.1+f*0.8);
+  parts.legs.position.set(0,-0.7-f*0.6,0);
+  parts.boots.position.set(0,-1.65-f*1.3,0.1);
+  for(let k in parts){let p=parts[k];if(p.userData.wire)p.userData.wire.position.copy(p.position);}
+}
+document.getElementById('explode').addEventListener('input',e=>applyExplode(Number(e.target.value)));
+function explodeAll(){let t=explodeVal>50?0:100;document.getElementById('explode').value=t;applyExplode(t);}
+
+// ---------- SWAY GESTURE ----------
+let lastHandX=0,lastHandY=0,lastTime=0,swayVelX=0,swayVelY=0,lastPinch=false,lastSwipeTime=0;
+let spinVelY=0,spinVelX=0;
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function onHand(res){
+  if(!gestureOn) return;
+  const dot=document.getElementById('handDot');
+  if(!res.multiHandLandmarks||res.multiHandLandmarks.length===0){
+    document.getElementById('handStatus').innerText='HAND: NOT FOUND';dot.style.display='none';return;
   }
-}
-function stopCam(){
-  running=false;
-  if(cameraStream){ cameraStream.getTracks().forEach(t=>t.stop()); cameraStream=null; }
-  camWrap.style.display="none";
-  camBtn.classList.remove("on");
-  camBtn.textContent="📷 Start camera";
-  cursorEl.classList.add("hiddenc");
-}
+  let lm=res.multiHandLandmarks[0];
+  let palm=lm[9],thumb=lm[4],index=lm[8];
+  let pinch=dist(thumb,index)<0.05;
+  let sx=(1-palm.x)*innerWidth, sy=palm.y*innerHeight;
+  let now=Date.now(), dt=Math.max(1,now-lastTime);
+  dot.style.display='block'; dot.style.left=(sx-15)+'px'; dot.style.top=(sy-15)+'px'; dot.classList.toggle('pinch',pinch);
 
-async function loadModel(){
-  try{
-    const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    landmarker = await HandLandmarker.createFromOptions(vision, {
-      baseOptions:{
-        modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-        delegate:"GPU"
-      },
-      runningMode:"VIDEO",
-      numHands:2
-    });
-  }catch(e){
-    hintEl.textContent = "⚠️ Gesture model failed to load (needs internet) — " + e.message;
-  }
-}
-
-function detectLoop(){
-  if(!running || !landmarker) { if(running) requestAnimationFrame(detectLoop); return; }
-  const now = performance.now();
-  if(lastTime===0) lastTime=now;
-  if(now-lastTime > 33){
-    try{
-      const res = landmarker.detectForVideo(video, now);
-      const lm = res.landmarks && res.landmarks[0];
-      processHand(lm, now);
-    }catch(e){}
-    lastTime=now;
-  }
-  requestAnimationFrame(detectLoop);
-}
-
-function processHand(lm){
-  if(!lm){
-    gestureState.pinch=false; gestureState.grabbed=null;
-    cursorEl.classList.add("hiddenc");
-    return;
-  }
-  cursorEl.classList.remove("hiddenc");
-
-const mirror = x => (1 - x);
-  const thumbTip = lm[4], indexTip = lm[8], middleMcp = lm[9], wrist = lm[0];
-  const handSize = Math.max(dist(wrist, middleMcp), 1e-4);
-  const pinchRatio = dist(thumbTip, indexTip) / handSize;
-  const isPinch = pinchRatio < 0.32;
-
-const cx = mirror(indexTip.x) * innerWidth;
-  const cy = indexTip.y * innerHeight;
-
-const palmCenter = { x:(lm[0].x+lm[9].x)/2, y:(lm[0].y+lm[9].y)/2 };
-  const tips = [4,8,12,16,20];
-  const curled = tips.filter(t=> dist(lm[t], palmCenter)/handSize < 0.45).length;
-  const isFist = curled >= 4;
-  const isPalm = curled <= 1;
-
-cursorEl.style.left = cx+"px"; cursorEl.style.top = cy+"px";
-  cursorEl.classList.toggle("pinch", isPinch);
-  cursorEl.style.display = (isFist? "none":"block");
-
-if(gestureState.lastWristX !== null){
-    const dt = 1;
-    const dx = (mirror(wrist.x) - gestureState.lastWristX) * innerWidth;
-    if(Math.abs(dx) > innerWidth*0.22 && dt < 0.5){
-      const tabs = ["chat","devices","reminders","settings"];
-      const cur = document.querySelector("nav button.active").dataset.tab;
-      const idx = tabs.indexOf(cur);
-      const nextTabs = dx < 0 ? tabs[(idx+1)%tabs.length] : tabs[(idx-1+tabs.length)%tabs.length];
-      setTab(nextTabs);
-      gestureState.lastWristX = null;
-    }
-  }
-  gestureState.lastWristX = mirror(wrist.x);
-  gestureState.lastWristT = Date.now();
-
-if(isPinch && !isFist){
-    if(!gestureState.pinch){
-      gestureState.pinch = true;
-      const target = document.elementFromPoint(cx, cy);
-      const holo = target ? (target.closest("[data-holo]") || target.closest(".suit")) : null;
-      if(holo){
-        const r = holo.getBoundingClientRect();
-        gestureState.grabbed = holo;
-        gestureState.offX = cx - r.left;
-        gestureState.offY = cy - r.top;
-        holo.classList.add("grabbed");
-      }
-    } else if(gestureState.grabbed){
-      const h = gestureState.grabbed;
-      let nx = cx - gestureState.offX, ny = cy - gestureState.offY;
-      nx = Math.max(0, Math.min(innerWidth - h.offsetWidth, nx));
-      ny = Math.max(0, Math.min(innerHeight - h.offsetHeight - 60, ny));
-      h.style.left = nx+"px"; h.style.top = ny+"px";
-    }
-  } else {
-    if(gestureState.pinch){
-      const holo = gestureState.grabbed;
-      if(holo) holo.classList.remove("grabbed");
-      const target = document.elementFromPoint(cx, cy);
-      if(holo && holo.matches("[data-vault-launch]")){
-        openVault();
-      } else if(holo && holo.matches(".suit")){
-        const ring = target ? target.closest("#equipRing") : null;
-        if(ring && holo.dataset.suit){ equipSuit(holo.dataset.suit); }
+  if(lastHandX!==0){
+    let dx=sx-lastHandX, dy=sy-lastHandY;
+    swayVelX=dx/dt*1000; swayVelY=dy/dt*1000;
+    if(pinch){
+      document.getElementById('handStatus').innerText='HAND: PINCH - GRABBING';
+      suitX+=dx*0.004; suitY-=dy*0.004;
+      document.getElementById('swayStatus').innerText='SWAY: GRAB';
+    } else {
+      rotY+=dx*0.008;
+      rotX+=dy*0.006;
+      spinVelY=dx*0.008; spinVelX=dy*0.006;
+      autoRotate=false;
+      let dir='';
+      if(Math.abs(dx)>Math.abs(dy)){
+        dir=dx>0?'SWAY: → RIGHT - SPINNING RIGHT':'SWAY: ← LEFT - SPINNING LEFT';
       } else {
-        const devTile = target ? target.closest("[data-dev]") : null;
-        if(devTile){
-          const k = devTile.dataset.dev;
-          devices[k] = !devices[k];
-          store.set("devices", devices);
-          renderDevices(); updateHoloDev();
+        dir=dy>0?'SWAY: ↓ DOWN - TILTING DOWN':'SWAY: ↑ UP - TILTING UP';
+      }
+      document.getElementById('swayStatus').innerText=dir;
+      document.getElementById('handStatus').innerText='HAND: PALM - SWAY TO SPIN';
+      if(now-lastSwipeTime>800){
+        if(swayVelX>900){
+          curSuit=(curSuit+1)%SUITS.length; refreshSuitChips(); applySuit(); showSwipe('→ NEXT SUIT: '+SUITS[curSuit].n); lastSwipeTime=now;
+        } else if(swayVelX<-900){
+          curSuit=(curSuit-1+SUITS.length)%SUITS.length; refreshSuitChips(); applySuit(); showSwipe('← PREV SUIT: '+SUITS[curSuit].n); lastSwipeTime=now;
+        } else if(swayVelY<-900){
+          document.getElementById('explode').value=100; applyExplode(100); showSwipe('↑ EXPLODE!'); lastSwipeTime=now;
+        } else if(swayVelY>900){
+          document.getElementById('explode').value=0; applyExplode(0); showSwipe('↓ ASSEMBLE!'); lastSwipeTime=now;
         }
       }
-      gestureState.grabbed = null;
     }
-    gestureState.pinch = false;
   }
+  lastHandX=sx; lastHandY=sy; lastTime=now; lastPinch=pinch;
 }
 
-function renderDevices(){
-  const el = $("devices");
-  const defs=[["lights","Lights","💡"],["ac","Air Conditioner","❄️"],["fan","Fan","🌀"],["tv","TV","📺"]];
-  el.innerHTML = '<div class="card"><b>Smart Home</b><div class="setting-note">Tip: pinch a tile and drop it to toggle (or use the switch).</div></div>' +
-    defs.map(([k,n,i])=>'<div class="card row" data-dev="'+k+'"><div class="name">'+i+" "+n+'</div><label class="switch"><input type="checkbox" id="dev_'+k+'" '+(devices[k]?"checked":"")+'><span class="slider"></span></label></div>').join("");
-  defs.forEach(([k])=>{
-    const cb = $("dev_"+k);
-    cb.onchange = ()=>{ devices[k]=cb.checked; store.set("devices",devices); updateHoloDev(); };
-  });
-}
+// ---------- TOUCH ----------
+let dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;rotY+=(e.clientX-lastX)*0.01;rotX+=(e.clientY-lastY)*0.01;lastX=e.clientX;lastY=e.clientY;});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+renderer.domElement.addEventListener('click',e=>{mouse.x=(e.clientX/innerWidth)*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects(Object.values(parts));if(hits.length){let u=hits[0].object.userData;showInfo(u.title,u.text);}});
+function shootWeb(){webL.scale.setScalar(1.4);webR.scale.setScalar(1.4);setTimeout(()=>{webL.scale.setScalar(1);webR.scale.setScalar(1);},200);showInfo('FIRED: '+WEBS[curWeb].n,WEBS[curWeb].d);}
 
-function renderReminders(){
-  const el=$("reminders");
-  if(!reminders.length){ el.innerHTML='<div class="empty">No reminders yet.<br>Say "Remind me to buy milk at 6pm".</div>'; return; }
-  el.innerHTML = reminders.map(r=>'<div class="card row"><div><b>'+r.title+'</b><br><span class="sub">⏰ '+r.when+'</span></div><div><button class="name" style="background:none;border:none;color:var(--accent);font-size:18px;cursor:pointer" data-del="'+r.id+'">✕</button></div></div>').join("");
-  el.querySelectorAll("[data-del]").forEach(b=> b.onclick=()=>{ reminders=reminders.filter(x=>x.id!==+b.dataset.del); store.set("reminders",reminders); renderReminders(); });
+// ---------- LOOP ----------
+function animate(){
+  requestAnimationFrame(animate);
+  if(!dragging){
+    rotY+=spinVelY; rotX+=spinVelX;
+    spinVelY*=0.92; spinVelX*=0.92;
+    if(autoRotate && !gestureOn) rotY+=0.005;
+  }
+  suitGroup.rotation.y=rotY; suitGroup.rotation.x=Math.max(-0.8,Math.min(0.8,rotX*0.5));
+  suitGroup.position.x=suitX; suitGroup.position.y=Math.sin(Date.now()*0.001)*0.08+suitY;
+  ring1.rotation.z+=0.01; ring2.rotation.z-=0.008;
+  renderer.render(scene,camera);
 }
-
-function renderSettings(){
-  const el=$("settings");
-  el.innerHTML='<h3>Assistant engine</h3><div class="card"><label><span>Use AI model</span><label class="switch"><input type="checkbox" id="llmOn" '+(llm.on?"checked":"")+'><span class="slider"></span></label></label><div class="setting-note">Off: built-in brain. On: real model via API.</div></div>'+
-    '<div class="card"><label>API Key<input type="text" id="llmKey" placeholder="sk-…" value="'+llm.key+'"></label>'+
-    '<label>Base URL<input type="text" id="llmUrl" placeholder="https://api.openai.com/v1" value="'+llm.url+'"></label>'+
-    '<label>Model<input type="text" id="llmModel" placeholder="gpt-4o-mini" value="'+llm.model+'"></label>'+
-    '<div class="setting-note">OpenAI / Groq / Together / LocalAI / LM Studio / Ollama (/v1).</div></div>'+
-    '<h3>Gesture</h3><div class="card">Camera hand-tracking runs entirely on your device. Needs internet once to load the model, then camera permission.</div>';
-  $("llmOn").onchange = e=>{ llm.on=e.target.checked; store.set("llm",llm); renderSettings(); };
-  const save=()=>{ llm.key=$("llmKey").value.trim(); llm.url=$("llmUrl").value.trim(); llm.model=$("llmModel").value.trim(); store.set("llm",llm); };
-  $("llmKey").onchange=save; $("llmUrl").onchange=save; $("llmModel").onchange=save;
-}
-
-const synth = window.speechSynthesis;
-function speak(t){ try{ synth.cancel(); const u=new SpeechSynthesisUtterance(t); u.rate=1.02; synth.speak(u); }catch(e){} }
-
-const SUITS = [
-  {id:"classic", name:"Classic", icon:"🕷️", g:"linear-gradient(135deg,#E53935,#1565C0)"},
-  {id:"iron", name:"Iron Spider", icon:"🕸️", g:"linear-gradient(135deg,#D32F2F,#FFB300)"},
-  {id:"stealth", name:"Stealth", icon:"🌑", g:"linear-gradient(135deg,#263238,#90A4AE)"},
-  {id:"symbiote", name:"Symbiote", icon:"🖤", g:"linear-gradient(135deg,#000,#37474F)"},
-  {id:"scarlet", name:"Scarlet Spider", icon:"🕷️", g:"linear-gradient(135deg,#C62828,#212121)"},
-  {id:"future", name:"Future Foundation", icon:"⬜", g:"linear-gradient(135deg,#ECEFF1,#212121)"},
-  {id:"spidey2099", name:"Spiderman 2099", icon:"🚀", g:"linear-gradient(135deg,#0D47A1,#C62828)"},
-  {id:"homemade", name:"Homecoming", icon:"🧵", g:"linear-gradient(135deg,#B71C1C,#FDD835)"}
-];
-let equipped = store.get("suits", "classic");
-
-function equipSuit(id){
-  equipped = id; store.set("suits", id);
-  renderVault();
-  const r = $("equipRing"); r.classList.add("hot"); clearTimeout(r._t);
-  r._t = setTimeout(()=>r.classList.remove("hot"), 900);
-}
-function openVault(){
-  $("vault").classList.remove("hidden");
-  hintEl.textContent = "🫰 pinch a suit · drop on ring to equip · ✕ to close";
-}
-function closeVault(){
-  $("vault").classList.add("hidden");
-  hintEl.textContent = "🫰 pinch = grab · 👋 release · ↔️ swipe = navigate";
-}
-function renderVault(){
-  const layer = $("suitLayer");
-  const pos = [[8,16],[38,16],[68,16],[8,44],[38,44],[68,44],[8,72],[38,72],[68,72]];
-  layer.innerHTML = SUITS.map((s,i)=>{
-    const x = pos[i%pos.length][0], y = pos[i%pos.length][1];
-    const eq = s.id === equipped;
-    return '<div class="suit'+(eq?" equipped":"")+'" data-suit="'+s.id+'" style="left:'+x+'%;top:'+y+'%"><div class="s-top" style="background:'+s.g+'">'+s.icon+'</div><div class="s-name">'+s.name+'</div></div>';
-  }).join("");
-  const cur = SUITS.find(s=>s.id===equipped) || SUITS[0];
-  $("equipRing").innerHTML = '👌<br>'+cur.name+'<br>EQUIPPED';
-}
-
-renderDevices();
-renderReminders();
-renderSettings();
-updateHoloTime(); setInterval(updateHoloTime, 1000);
-updateHoloDev();
-window.addEventListener("resize", ()=>updateHoloDev());
-$("suitNavBtn").onclick = openVault;
-$("vaultClose").onclick = closeVault;
-renderVault();
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
 </body>
 </html>
