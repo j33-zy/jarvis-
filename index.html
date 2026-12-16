@@ -28,26 +28,37 @@
   .name{font-weight:600; font-size:16px;}
   .sub{color:var(--muted); font-size:12px;}
 
-  /* Hologram panels (draggable by gesture) */
-  .holo{position:absolute; z-index:20; min-width:150px; max-width:240px; background:rgba(0,188,212,0.08); border:1px solid rgba(0,188,212,0.5); border-radius:16px; padding:14px; backdrop-filter:blur(2px); box-shadow:0 0 18px rgba(0,188,212,0.25); pointer-events:none;}
+.holo{position:absolute; z-index:20; min-width:150px; max-width:240px; background:rgba(0,188,212,0.08); border:1px solid rgba(0,188,212,0.5); border-radius:16px; padding:14px; backdrop-filter:blur(2px); box-shadow:0 0 18px rgba(0,188,212,0.25); pointer-events:none;}
   .holo .title{color:var(--primary); font-weight:700; font-size:13px; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;}
   .holo .big{font-size:26px; font-weight:800;}
   .holo .tag{color:var(--muted); font-size:12px; margin-top:4px;}
   .holo.grabbed{box-shadow:0 0 30px rgba(0,188,212,0.6); border-color:var(--primary);}
 
-  /* Hand cursor */
-  #cursor{position:absolute; width:34px; height:34px; border:2px solid var(--primary); border-radius:50%; pointer-events:none; z-index:50; transform:translate(-50%,-50%); box-shadow:0 0 14px rgba(0,188,212,0.8); transition:box-shadow .15s;}
+/* Suit Vault (Spiderman suit selection) */
+  #vault{position:absolute; inset:0; z-index:40; background:rgba(13,17,23,0.94); backdrop-filter:blur(5px); padding:12px; overflow:hidden;}
+  #vault .vault-head{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  #vault .vault-title{font-size:16px; font-weight:800; letter-spacing:1px;}
+  #vault .vault-sub{color:var(--muted); font-size:11px; line-height:1.4; margin-top:2px;}
+  #vault .close-btn{margin-left:auto; background:var(--surface); border:1px solid var(--line); color:var(--text); width:36px; height:36px; border-radius:50%; font-size:15px; cursor:pointer; flex:none;}
+  #vault .equip-ring{position:absolute; left:50%; bottom:96px; transform:translateX(-50%); width:140px; height:140px; border-radius:50%; border:2px dashed rgba(0,188,212,0.6); display:grid; place-items:center; text-align:center; font-size:10px; color:var(--muted); background:rgba(0,188,212,0.06); pointer-events:none; transition:.25s; z-index:2; line-height:1.4;}
+  #vault .equip-ring.hot{border-color:var(--accent); background:rgba(255,152,0,0.14); box-shadow:0 0 26px rgba(255,152,0,0.4); color:var(--accent);}
+  .suit{position:absolute; width:108px; height:130px; border-radius:16px; border:1px solid var(--line); background:var(--surface); display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:10px 6px 8px; cursor:grab; box-shadow:0 4px 14px rgba(0,0,0,.4); transition:transform .12s, box-shadow .12s; user-select:none; z-index:1;}
+  .suit .s-top{width:100%; height:46px; border-radius:10px; display:grid; place-items:center; font-size:26px;}
+  .suit .s-name{font-size:11px; font-weight:700; text-align:center; line-height:1.2;}
+  .suit.equipped{border-color:var(--primary); box-shadow:0 0 18px rgba(0,188,212,0.45);}
+  .suit.equipped::after{content:"✓ EQUIPPED"; position:absolute; top:-8px; right:-8px; background:var(--primary); color:#001c22; font-size:8px; font-weight:800; padding:3px 6px; border-radius:10px;}
+  .suit.grabbed{transform:scale(1.08); z-index:70; box-shadow:0 0 30px rgba(0,188,212,0.55); border-color:var(--primary);}
+
+#cursor{position:absolute; width:34px; height:34px; border:2px solid var(--primary); border-radius:50%; pointer-events:none; z-index:50; transform:translate(-50%,-50%); box-shadow:0 0 14px rgba(0,188,212,0.8); transition:box-shadow .15s;}
   #cursor.pinch{border-color:var(--accent); box-shadow:0 0 22px rgba(255,152,0,0.9); width:24px; height:24px;}
   #cursor.hiddenc{display:none;}
 
-  /* Camera PiP */
-  #camWrap{position:absolute; top:10px; right:10px; width:96px; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#000; z-index:60; box-shadow:0 4px 14px rgba(0,0,0,.5);}
+#camWrap{position:absolute; top:10px; right:10px; width:96px; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#000; z-index:60; box-shadow:0 4px 14px rgba(0,0,0,.5);}
   #camWrap video{width:100%; transform:scaleX(-1); display:block;}
 
-  /* Swipe hint */
-  .gest-hint{position:absolute; left:50%; bottom:12px; transform:translateX(-50%); background:rgba(0,0,0,0.6); color:var(--text); font-size:12px; padding:6px 12px; border-radius:20px; z-index:55; border:1px solid var(--line); white-space:nowrap;}
+.gest-hint{position:absolute; left:50%; bottom:12px; transform:translateX(-50%); background:rgba(0,0,0,0.6); color:var(--text); font-size:12px; padding:6px 12px; border-radius:20px; z-index:55; border:1px solid var(--line); white-space:nowrap;}
 
-  label{display:flex; justify-content:space-between; align-items:center; padding:6px 0; font-size:14px;}
+label{display:flex; justify-content:space-between; align-items:center; padding:6px 0; font-size:14px;}
   .switch{position:relative; width:52px; height:30px; flex:none;}
   .switch input{opacity:0; width:0; height:0;}
   .slider{position:absolute; inset:0; background:var(--line); border-radius:30px; transition:.3s; cursor:pointer;}
@@ -75,7 +86,7 @@
   <main class="tab hidden" id="reminders"></main>
   <main class="tab hidden" id="settings"></main>
 
-  <div class="holo" data-holo style="left:60%; top:22%">
+<div class="holo" data-holo style="left:60%; top:22%">
     <div class="title">System</div>
     <div class="big">100%</div>
     <div class="tag">All systems nominal</div>
@@ -90,8 +101,25 @@
     <div class="big" id="holoDevOn">0</div>
     <div class="tag">on / 4 total</div>
   </div>
+  <div class="holo" data-holo data-vault-launch style="left:38%; top:40%">
+    <div class="title">Suit Vault</div>
+    <div class="big">🕷️</div>
+    <div class="tag">Pinch &amp; release to open</div>
+  </div>
 
-  <div id="camWrap" style="display:none"><video id="video" playsinline muted></video></div>
+<div id="vault" class="hidden">
+    <div class="vault-head">
+      <div>
+        <div class="vault-title">🕷️ Suit Vault</div>
+        <div class="vault-sub">Pinch a suit to pick it up — drop it on the ring to equip.</div>
+      </div>
+      <button class="close-btn" id="vaultClose">✕</button>
+    </div>
+    <div id="suitLayer"></div>
+    <div class="equip-ring" id="equipRing">👌<br>EQUIP<br>RING</div>
+  </div>
+
+<div id="camWrap" style="display:none"><video id="video" playsinline muted></video></div>
   <div id="cursor" class="hiddenc"></div>
   <div class="gest-hint" id="hint">🫰 pinch = grab · 👋 release · ↔️ swipe = navigate</div>
 </main>
@@ -100,13 +128,13 @@
   <button data-tab="chat" class="active">🤚 Gestures</button>
   <button data-tab="devices">🏠 Devices</button>
   <button data-tab="reminders">⏰ Reminders</button>
+  <button id="suitNavBtn">🕷️ Suits</button>
   <button data-tab="settings">⚙️ Settings</button>
 </nav>
 
 <script type="module">
 import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
-/* ================= State ================= */
 const store = {
   get(k,d){ try{ const v=localStorage.getItem("jv_"+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
   set(k,v){ localStorage.setItem("jv_"+k, JSON.stringify(v)); }
@@ -115,7 +143,6 @@ let devices = store.get("devices", {lights:false,ac:false,fan:false,tv:false});
 let reminders = store.get("reminders", []);
 let llm = store.get("llm", {on:false,key:"",url:"https://api.openai.com/v1",model:"gpt-4o-mini"});
 
-/* ================= DOM ================= */
 const $ = id => document.getElementById(id);
 const stage = $("stage"), cursorEl = $("cursor"), hintEl = $("hint");
 const video = $("video"), camWrap = $("camWrap"), camBtn = $("camBtn");
@@ -124,11 +151,11 @@ function setTab(name){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
   document.querySelectorAll("main.tab").forEach(m=>m.classList.toggle("hidden", m.id!==name));
   hintEl.style.display = (name==="chat") ? "block" : "none";
+  if($("vault")) $("vault").classList.add("hidden");
 }
 document.querySelectorAll("nav button").forEach(b=> b.onclick=()=>setTab(b.dataset.tab));
 camBtn.onclick = ()=> camBtn.classList.contains("on") ? stopCam() : startCam();
 
-/* ================= Hologram panels ================= */
 const holoEls = [...document.querySelectorAll("[data-holo]")];
 function updateHoloTime(){
   const d=new Date(); let h=d.getHours(); const ap=h<12?"AM":"PM"; h=h%12||12;
@@ -137,7 +164,6 @@ function updateHoloTime(){
 }
 function updateHoloDev(){ $("holoDevOn").textContent = Object.values(devices).filter(Boolean).length; }
 
-/* ================= Gesture engine ================= */
 let landmarker=null, cameraStream=null, running=false;
 let lastTime=0;
 let gestureState = { pinch:false, grabbed:null, offX:0, offY:0, lastWristX:null, lastWristT:0, fistHold:0, lastCursorX:0, lastCursorY:0 };
@@ -184,12 +210,11 @@ async function loadModel(){
   }
 }
 
-/* Detect + gesture interpretation */
 function detectLoop(){
   if(!running || !landmarker) { if(running) requestAnimationFrame(detectLoop); return; }
   const now = performance.now();
   if(lastTime===0) lastTime=now;
-  if(now-lastTime > 33){ // ~30fps
+  if(now-lastTime > 33){
     try{
       const res = landmarker.detectForVideo(video, now);
       const lm = res.landmarks && res.landmarks[0];
@@ -208,30 +233,26 @@ function processHand(lm){
   }
   cursorEl.classList.remove("hiddenc");
 
-  // Mirror: MediaPipe coords are in video orientation; flip X for selfie feel
-  const mirror = x => (1 - x);
+const mirror = x => (1 - x);
   const thumbTip = lm[4], indexTip = lm[8], middleMcp = lm[9], wrist = lm[0];
   const handSize = Math.max(dist(wrist, middleMcp), 1e-4);
   const pinchRatio = dist(thumbTip, indexTip) / handSize;
   const isPinch = pinchRatio < 0.32;
 
-  const cx = mirror(indexTip.x) * innerWidth;
+const cx = mirror(indexTip.x) * innerWidth;
   const cy = indexTip.y * innerHeight;
 
-  // Fist detection: all fingertips near palm center
-  const palmCenter = { x:(lm[0].x+lm[9].x)/2, y:(lm[0].y+lm[9].y)/2 };
+const palmCenter = { x:(lm[0].x+lm[9].x)/2, y:(lm[0].y+lm[9].y)/2 };
   const tips = [4,8,12,16,20];
   const curled = tips.filter(t=> dist(lm[t], palmCenter)/handSize < 0.45).length;
   const isFist = curled >= 4;
   const isPalm = curled <= 1;
 
-  // Cursor render
-  cursorEl.style.left = cx+"px"; cursorEl.style.top = cy+"px";
+cursorEl.style.left = cx+"px"; cursorEl.style.top = cy+"px";
   cursorEl.classList.toggle("pinch", isPinch);
   cursorEl.style.display = (isFist? "none":"block");
 
-  // Swipe detection (wrist horizontal velocity -> tab switch)
-  if(gestureState.lastWristX !== null){
+if(gestureState.lastWristX !== null){
     const dt = 1;
     const dx = (mirror(wrist.x) - gestureState.lastWristX) * innerWidth;
     if(Math.abs(dx) > innerWidth*0.22 && dt < 0.5){
@@ -240,18 +261,17 @@ function processHand(lm){
       const idx = tabs.indexOf(cur);
       const nextTabs = dx < 0 ? tabs[(idx+1)%tabs.length] : tabs[(idx-1+tabs.length)%tabs.length];
       setTab(nextTabs);
-      gestureState.lastWristX = null; // consume
+      gestureState.lastWristX = null;
     }
   }
   gestureState.lastWristX = mirror(wrist.x);
   gestureState.lastWristT = Date.now();
 
-  // Grab / release
-  if(isPinch && !isFist){
+if(isPinch && !isFist){
     if(!gestureState.pinch){
       gestureState.pinch = true;
       const target = document.elementFromPoint(cx, cy);
-      const holo = target ? target.closest("[data-holo]") : null;
+      const holo = target ? (target.closest("[data-holo]") || target.closest(".suit")) : null;
       if(holo){
         const r = holo.getBoundingClientRect();
         gestureState.grabbed = holo;
@@ -268,16 +288,22 @@ function processHand(lm){
     }
   } else {
     if(gestureState.pinch){
-      // release: drop on a device tile to toggle it
       const holo = gestureState.grabbed;
       if(holo) holo.classList.remove("grabbed");
       const target = document.elementFromPoint(cx, cy);
-      const devTile = target ? target.closest("[data-dev]") : null;
-      if(devTile){
-        const k = devTile.dataset.dev;
-        devices[k] = !devices[k];
-        store.set("devices", devices);
-        renderDevices(); updateHoloDev();
+      if(holo && holo.matches("[data-vault-launch]")){
+        openVault();
+      } else if(holo && holo.matches(".suit")){
+        const ring = target ? target.closest("#equipRing") : null;
+        if(ring && holo.dataset.suit){ equipSuit(holo.dataset.suit); }
+      } else {
+        const devTile = target ? target.closest("[data-dev]") : null;
+        if(devTile){
+          const k = devTile.dataset.dev;
+          devices[k] = !devices[k];
+          store.set("devices", devices);
+          renderDevices(); updateHoloDev();
+        }
       }
       gestureState.grabbed = null;
     }
@@ -285,7 +311,6 @@ function processHand(lm){
   }
 }
 
-/* ================= Devices ================= */
 function renderDevices(){
   const el = $("devices");
   const defs=[["lights","Lights","💡"],["ac","Air Conditioner","❄️"],["fan","Fan","🌀"],["tv","TV","📺"]];
@@ -297,7 +322,6 @@ function renderDevices(){
   });
 }
 
-/* ================= Reminders ================= */
 function renderReminders(){
   const el=$("reminders");
   if(!reminders.length){ el.innerHTML='<div class="empty">No reminders yet.<br>Say "Remind me to buy milk at 6pm".</div>'; return; }
@@ -305,7 +329,6 @@ function renderReminders(){
   el.querySelectorAll("[data-del]").forEach(b=> b.onclick=()=>{ reminders=reminders.filter(x=>x.id!==+b.dataset.del); store.set("reminders",reminders); renderReminders(); });
 }
 
-/* ================= Settings ================= */
 function renderSettings(){
   const el=$("settings");
   el.innerHTML='<h3>Assistant engine</h3><div class="card"><label><span>Use AI model</span><label class="switch"><input type="checkbox" id="llmOn" '+(llm.on?"checked":"")+'><span class="slider"></span></label></label><div class="setting-note">Off: built-in brain. On: real model via API.</div></div>'+
@@ -319,17 +342,56 @@ function renderSettings(){
   $("llmKey").onchange=save; $("llmUrl").onchange=save; $("llmModel").onchange=save;
 }
 
-/* ================= Voice + simple chat ================= */
 const synth = window.speechSynthesis;
 function speak(t){ try{ synth.cancel(); const u=new SpeechSynthesisUtterance(t); u.rate=1.02; synth.speak(u); }catch(e){} }
 
-/* ================= Init ================= */
+const SUITS = [
+  {id:"classic", name:"Classic", icon:"🕷️", g:"linear-gradient(135deg,#E53935,#1565C0)"},
+  {id:"iron", name:"Iron Spider", icon:"🕸️", g:"linear-gradient(135deg,#D32F2F,#FFB300)"},
+  {id:"stealth", name:"Stealth", icon:"🌑", g:"linear-gradient(135deg,#263238,#90A4AE)"},
+  {id:"symbiote", name:"Symbiote", icon:"🖤", g:"linear-gradient(135deg,#000,#37474F)"},
+  {id:"scarlet", name:"Scarlet Spider", icon:"🕷️", g:"linear-gradient(135deg,#C62828,#212121)"},
+  {id:"future", name:"Future Foundation", icon:"⬜", g:"linear-gradient(135deg,#ECEFF1,#212121)"},
+  {id:"spidey2099", name:"Spiderman 2099", icon:"🚀", g:"linear-gradient(135deg,#0D47A1,#C62828)"},
+  {id:"homemade", name:"Homecoming", icon:"🧵", g:"linear-gradient(135deg,#B71C1C,#FDD835)"}
+];
+let equipped = store.get("suits", "classic");
+
+function equipSuit(id){
+  equipped = id; store.set("suits", id);
+  renderVault();
+  const r = $("equipRing"); r.classList.add("hot"); clearTimeout(r._t);
+  r._t = setTimeout(()=>r.classList.remove("hot"), 900);
+}
+function openVault(){
+  $("vault").classList.remove("hidden");
+  hintEl.textContent = "🫰 pinch a suit · drop on ring to equip · ✕ to close";
+}
+function closeVault(){
+  $("vault").classList.add("hidden");
+  hintEl.textContent = "🫰 pinch = grab · 👋 release · ↔️ swipe = navigate";
+}
+function renderVault(){
+  const layer = $("suitLayer");
+  const pos = [[8,16],[38,16],[68,16],[8,44],[38,44],[68,44],[8,72],[38,72],[68,72]];
+  layer.innerHTML = SUITS.map((s,i)=>{
+    const x = pos[i%pos.length][0], y = pos[i%pos.length][1];
+    const eq = s.id === equipped;
+    return '<div class="suit'+(eq?" equipped":"")+'" data-suit="'+s.id+'" style="left:'+x+'%;top:'+y+'%"><div class="s-top" style="background:'+s.g+'">'+s.icon+'</div><div class="s-name">'+s.name+'</div></div>';
+  }).join("");
+  const cur = SUITS.find(s=>s.id===equipped) || SUITS[0];
+  $("equipRing").innerHTML = '👌<br>'+cur.name+'<br>EQUIPPED';
+}
+
 renderDevices();
 renderReminders();
 renderSettings();
 updateHoloTime(); setInterval(updateHoloTime, 1000);
 updateHoloDev();
 window.addEventListener("resize", ()=>updateHoloDev());
+$("suitNavBtn").onclick = openVault;
+$("vaultClose").onclick = closeVault;
+renderVault();
 </script>
 </body>
 </html>
